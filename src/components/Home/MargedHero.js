@@ -6,7 +6,7 @@ import Hero from "./Hero";
 
 export default function MergedHero() {
   return (
-    <section className="relative overflow-x-hidden bg-gradient-to-br from-[#131a4a] via-[#1b2566] to-[#2a3aa0] font-sans">
+    <section className="relative overflow-x-hidden bg-[url(/bg/mobilebg3.webp)] lg:bg-[url(/bg/bg3.webp)] bg-cover bg-center bg-no-repeat font-sans">
       {/* Ambient background texture */}
       <motion.div
         initial={{ opacity: 0 }}

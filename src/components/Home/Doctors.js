@@ -120,7 +120,7 @@ export default function Doctors() {
 
   return (
     <section
-      className="relative overflow-hidden py-20 px-4 sm:px-8 bg-[url(/bg/bg2.webp)] bg-cover bg-center bg-no-repeat"
+      className="relative overflow-hidden py-20 px-4 sm:px-8 bg-[url(/bg/mobilebg2.webp)] lg:bg-[url(/bg/bg2.webp)] bg-cover bg-center bg-no-repeat"
       style={{
         fontFamily:
           "'Poppins','Inter',ui-sans-serif,system-ui,-apple-system,sans-serif",

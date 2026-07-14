@@ -69,7 +69,7 @@ function DoctorIllustration() {
   return (
     <svg
       viewBox="0 0 320 400"
-      className="h-full w-auto max-h-[240px] sm:max-h-[300px] md:max-h-[340px] drop-shadow-xl"
+      className="h-full w-auto max-h-60 sm:max-h-75 md:max-h-85 drop-shadow-xl"
       aria-hidden="true"
     >
       <defs>
@@ -175,7 +175,7 @@ export default function Footer() {
           viewport={{ once: true, amount: 0.3 }}
           custom={0}
           variants={fadeUp}
-          className="relative z-10 max-w-6xl mx-auto -mb-24 sm:-mb-28 md:-mb-32 overflow-hidden rounded-3xl bg-gradient-to-br from-sky-50 via-blue-50 to-sky-100 px-6 sm:px-10 py-10 md:py-14 flex flex-col md:flex-row items-center justify-between gap-8 shadow-xl"
+          className="relative z-10 max-w-6xl mx-auto -mb-24 sm:-mb-28 md:-mb-32 overflow-hidden rounded-3xl bg-linear-to-br from-sky-50 via-blue-50 to-sky-100 px-6 sm:px-10 py-10 md:py-14 flex flex-col md:flex-row items-center justify-between gap-8 shadow-xl"
         >
           <div className="max-w-lg text-center md:text-left z-10">
             <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-slate-900 leading-tight">
@@ -226,7 +226,7 @@ export default function Footer() {
         initial="hidden"
         whileInView="show"
         viewport={{ once: true, amount: 0.1 }}
-        className="w-full rounded-t-[1.5rem] bg-gradient-to-b from-blue-950 to-blue-900 text-slate-200 px-4 sm:px-6 lg:px-10 pt-36 sm:pt-40 md:pt-44 pb-12"
+        className="w-full rounded-t-2xl bg-[url(/bg/mobilebg3.webp)] lg:bg-[url(/bg/bg3.webp)] bg-center bg-cover bg-no-repeat text-slate-200 px-4 sm:px-6 lg:px-10 pt-36 sm:pt-40 md:pt-44 pb-12"
       >
         <div className="max-w-6xl mx-auto">
           <div className="grid grid-cols-1 md:grid-cols-[1.4fr_1fr_1fr_1fr] gap-10">

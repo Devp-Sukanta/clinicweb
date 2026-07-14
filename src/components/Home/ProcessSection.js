@@ -28,7 +28,7 @@ const steps = [
 
 export default function ProcessSection() {
   return (
-    <section className="bg-[url(/bg/bg2.webp)] bg-cover bg-center bg-no-repeat py-20">
+    <section className="bg-[url(/bg/mobilebg2.webp)] lg:bg-[url(/bg/bg2.webp)] bg-cover bg-center bg-no-repeat py-20">
       <div className="mx-auto max-w-7xl px-6">
 
         <div className="grid lg:grid-cols-2 gap-6 items-start">

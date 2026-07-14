@@ -99,7 +99,7 @@ export default function About() {
   const [statsRef, statsInView] = useInView(0.3);
 
   return (
-    <section className="w-full bg-[url(/bg/bg2.webp)] bg-cover bg-center bg-no-repeat px-6 py-16 sm:py-20 lg:py-28">
+    <section className="w-full bg-[url(/bg/mobilebg2.webp)] lg:bg-[url(/bg/bg2.webp)] bg-cover bg-center bg-no-repeat px-6 py-16 sm:py-20 lg:py-28">
       <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-14 lg:grid-cols-2 lg:gap-20">
         {/* ---------------- LEFT: IMAGE ---------------- */}
         <div
