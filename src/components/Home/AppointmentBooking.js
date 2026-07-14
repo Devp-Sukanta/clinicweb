@@ -231,7 +231,7 @@ export default function AppointmentBooking() {
               <motion.div custom={4} variants={fadeUp} initial="hidden" whileInView="show" viewport={{ once: true }}>
                 <Field label="Date" required>
                   <input
-                    type="date"
+                    type="datetime-local"
                     value={form.date}
                     onChange={handleChange("date")}
                     required
