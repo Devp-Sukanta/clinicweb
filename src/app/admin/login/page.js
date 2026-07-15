@@ -4,6 +4,8 @@ import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { User, Lock, Eye, EyeOff, ShieldCheck, RefreshCw, ArrowRight } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { useAuth } from "@/hooks/useAuth";
+import { ApiRequests } from "@/utils/ApiRequests";
 
 // Simple math captcha generator
 function generateCaptcha() {
@@ -13,7 +15,7 @@ function generateCaptcha() {
 }
 
 export default function AdminLoginPage() {
-  const [userId, setUserId] = useState("");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [captchaInput, setCaptchaInput] = useState("");
@@ -22,7 +24,8 @@ export default function AdminLoginPage() {
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
 
-  const router= useRouter();
+  const { fetchMe } = useAuth();
+  const router = useRouter();
 
   // Generate the captcha only on the client, after mount, so the
   // server-rendered markup and the first client render always match.
@@ -35,12 +38,12 @@ export default function AdminLoginPage() {
     setCaptchaInput("");
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async(e) => {
     e.preventDefault();
     setError("");
 
-    if (!userId.trim()) {
-      setError("Please enter your admin ID.");
+    if (!email.trim()) {
+      setError("Please enter your admin or email ID.");
       return;
     }
     if (!password) {
@@ -55,12 +58,28 @@ export default function AdminLoginPage() {
 
     setLoading(true);
     // Simulated auth request
-    setTimeout(() => {
-      setLoading(false);
-      localStorage.setItem("authToken","aiofudhifhbsjd");
-      setSuccess(true);
-      router.replace("/admin/dashboard")
-    }, 1400);
+    // setTimeout(() => {
+    //   setLoading(false);
+    //   localStorage.setItem("authToken", "aiofudhifhbsjd");
+    //   setSuccess(true);
+    //   router.replace("/admin/dashboard")
+    // }, 1400);
+
+    try {
+      const res = await ApiRequests('/user/login', "POST", { email, password }, {});
+      if (res.success) {
+        await fetchMe();
+        setSuccess(true)
+        router.replace("/admin/dashboard")
+      } else {
+        setError(res?.message)
+      }
+    } catch (err) {
+      console.log(err, 'logout user error');
+      setError(err?.message)
+    }
+
+    setLoading(false)
 
   };
 
@@ -128,9 +147,9 @@ export default function AdminLoginPage() {
                   <div className="flex items-center border border-amber-300 rounded-md px-3 focus-within:ring-2 focus-within:ring-amber-400 transition">
                     <User className="h-4 w-4 text-gray-400 shrink-0" />
                     <input
-                      type="text"
-                      value={userId}
-                      onChange={(e) => setUserId(e.target.value)}
+                      type="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
                       placeholder="Enter Admin ID"
                       className="w-full px-3 py-2.5 text-sm text-black outline-none placeholder:text-gray-400"
                     />

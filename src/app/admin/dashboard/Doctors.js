@@ -4,6 +4,9 @@ import DoctorToolbar from "./DoctorToolbar";
 import DoctorTable from "./Doctortable";
 import Offcanvas from "@/components/Offcanvas";
 import AddOrEditDoctor from "./AddorEditDoctor";
+import { ApiRequests } from "@/utils/ApiRequests";
+import { errorToast, successToast } from "@/utils/Alerts";
+import DoctorDetails from "./DoctorDetails";
 
 export default function Doctors() {
   const [doctors, setDoctors] = useState([]);
@@ -13,10 +16,25 @@ export default function Doctors() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [selectedDoctor, setSelectedDoctor] = useState(null);
   const [mode, setMode] = useState("add");
+  const [viewDoctor,setViewDoctor]= useState({status:false,doctor:null});
+
+
+  const fetchDoctors = async () => {
+    try {
+      const res = await ApiRequests("/doctor/all", "GET", {}, {});
+      if (res?.success) {
+        successToast(res?.message);
+        setDoctors(res?.data);
+      } else {
+        errorToast(res?.message)
+      }
+    } catch (error) {
+      errorToast(error?.message)
+    }
+  }
 
   useEffect(() => {
-    // Later replace with API call
-    setDoctors(dummyDoctors);
+    fetchDoctors()
   }, []);
 
   const specializations = useMemo(() => {
@@ -49,9 +67,8 @@ export default function Doctors() {
     });
   }, [doctors, search, status, specialization]);
 
-  const refreshDoctors = () => {
-    // API later
-    setDoctors(dummyDoctors);
+  const refreshDoctors = async () => {
+    await fetchDoctors()
   };
 
   const closeDrawer = () => {
@@ -59,6 +76,10 @@ export default function Doctors() {
     setSelectedDoctor(null);
     setMode("add");
   };
+
+  const closeViewDoctor=()=>{
+    setViewDoctor({status:false, doctor:null})
+  }
 
   return (
     <div className="space-y-6 text-black">
@@ -103,7 +124,9 @@ export default function Doctors() {
 
       <DoctorTable
         doctors={filteredDoctors}
-        onView={(doctor) => console.log("View", doctor)}
+        onView={(doctor) => {
+          setViewDoctor({status:true, doctor:doctor});
+        }}
         onEdit={(doctor) => {
           setMode("edit");
           setSelectedDoctor(doctor);
@@ -124,7 +147,16 @@ export default function Doctors() {
         }
         size="lg"
       >
-       <AddOrEditDoctor/>
+        <AddOrEditDoctor mode={mode} doctor={selectedDoctor} onCancel={closeDrawer} refresh={refreshDoctors} />
+      </Offcanvas>
+
+       <Offcanvas
+        open={viewDoctor.status}
+        onClose={closeViewDoctor}
+        title={"Doctor Details"}
+        size="lg"
+      >
+        <DoctorDetails doctor={viewDoctor.doctor} onClose={closeViewDoctor} />
       </Offcanvas>
 
     </div>

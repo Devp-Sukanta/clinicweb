@@ -1,5 +1,6 @@
 'use client';
 
+import { useAuth } from "@/hooks/useAuth";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   LayoutDashboard,
@@ -33,12 +34,7 @@ const Sidebar = ({ activeTab, setActiveTab, isOpen, setIsOpen }) => {
   ];
 
   const router = useRouter();
-
-  const handleLogout = async () => {
-    // console.log("logout")
-    localStorage.removeItem("authToken");
-    router.replace("/")
-  }
+ const { logout, user } = useAuth();
 
   const sidebarContent = (
     <div className="flex flex-col h-full bg-white/80 backdrop-blur-xl border-r border-[#E5E7EB] p-6">
@@ -87,7 +83,7 @@ const Sidebar = ({ activeTab, setActiveTab, isOpen, setIsOpen }) => {
           </div>
         </div>
         <button
-          onClick={handleLogout}
+          onClick={()=>logout()}
           className="w-full flex items-center gap-4 px-4 py-3 rounded-2xl text-red-500 hover:bg-red-50 transition-colors">
           <LogOut className="w-5 h-5" />
           <span>Sign Out</span>

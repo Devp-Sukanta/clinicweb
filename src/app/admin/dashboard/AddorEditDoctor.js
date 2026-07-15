@@ -1,10 +1,23 @@
 import { useEffect, useRef, useState } from "react";
 import {
-    Camera,
     Trash2,
     UploadCloud,
-    X
+    X,
 } from "lucide-react";
+import { errorToast, successToast } from "@/utils/Alerts";
+import { ApiRequests } from "@/utils/ApiRequests";
+
+const DAYS = [
+    "Monday",
+    "Tuesday",
+    "Wednesday",
+    "Thursday",
+    "Friday",
+    "Saturday",
+    "Sunday",
+];
+
+const SLOT_DURATIONS = [15, 20, 30, 45, 60];
 
 const initialForm = {
     name: "",
@@ -15,6 +28,7 @@ const initialForm = {
     experience: "",
     consultationFee: "",
     gender: "",
+    slotDuration: 30,
     about: "",
     address: "",
     isActive: true,
@@ -23,9 +37,8 @@ const initialForm = {
 export default function AddOrEditDoctor({
     mode = "add",
     doctor = null,
-    loading = false,
-    onSubmit,
     onCancel,
+    refresh
 }) {
 
     const fileRef = useRef(null);
@@ -38,7 +51,8 @@ export default function AddOrEditDoctor({
 
     const [availability, setAvailability] = useState([]);
 
-    const [unavailableDates, setUnavailableDates] = useState([]);
+    const [dragActive, setDragActive] = useState(false);
+    const [loading, setLoading] = useState(false);
 
     useEffect(() => {
 
@@ -53,6 +67,7 @@ export default function AddOrEditDoctor({
             experience: doctor.experience || "",
             consultationFee: doctor.consultationFee || "",
             gender: doctor.gender || "",
+            slotDuration: doctor.slotDuration || 30,
             about: doctor.about || "",
             address: doctor.address || "",
             isActive:
@@ -65,13 +80,9 @@ export default function AddOrEditDoctor({
             doctor.availability || []
         );
 
-        setUnavailableDates(
-            doctor.unavailableDates || []
+        setPreview(
+            doctor.profileImage || ""
         );
-
-        if (doctor.profileImage) {
-            setPreview(doctor.profileImage);
-        }
 
     }, [doctor]);
 
@@ -86,40 +97,12 @@ export default function AddOrEditDoctor({
 
     };
 
-    const handleImage = (e) => {
+    const updateAvailability = (
+        index,
+        field,
+        value
+    ) => {
 
-        const file = e.target.files[0];
-
-        if (!file) return;
-
-        setProfileImage(file);
-
-        setPreview(URL.createObjectURL(file));
-
-    };
-
-    const removeImage = () => {
-
-        setProfileImage(null);
-
-        setPreview("");
-
-        fileRef.current.value = "";
-
-    };
-
-    const addAvailability = () => {
-        setAvailability((prev) => [
-            ...prev,
-            {
-                day: "",
-                startTime: "",
-                endTime: "",
-            },
-        ]);
-    };
-
-    const updateAvailability = (index, field, value) => {
         setAvailability((prev) =>
             prev.map((item, i) =>
                 i === index
@@ -130,63 +113,314 @@ export default function AddOrEditDoctor({
                     : item
             )
         );
+
     };
 
-    const removeAvailability = (index) => {
-        setAvailability((prev) =>
-            prev.filter((_, i) => i !== index)
-        );
-    };
+    const addAvailability = () => {
 
-    const addUnavailableDate = () => {
-        setUnavailableDates((prev) => [
+        setAvailability((prev) => [
             ...prev,
-            "",
+            {
+                day: "",
+                startTime: "",
+                endTime: "",
+            },
         ]);
+
     };
 
-    const updateUnavailableDate = (index, value) => {
-        setUnavailableDates((prev) =>
-            prev.map((item, i) =>
-                i === index ? value : item
-            )
+    const processImage = (file) => {
+
+        if (!file) return;
+
+        if (!file.type.startsWith("image/")) return;
+
+        setProfileImage(file);
+
+        setPreview(
+            URL.createObjectURL(file)
         );
+
     };
 
-    const removeUnavailableDate = (index) => {
-        setUnavailableDates((prev) =>
-            prev.filter((_, i) => i !== index)
+    const handleImage = (e) => {
+
+        processImage(
+            e.target.files?.[0]
         );
+
     };
 
-    const submitHandler = (e) => {
+    const handleDrop = (e) => {
 
         e.preventDefault();
 
-        const data = new FormData();
+        setDragActive(false);
 
-        Object.keys(form).forEach((key) => {
-            data.append(key, form[key]);
+        processImage(
+            e.dataTransfer.files[0]
+        );
+
+    };
+
+    const resetForm = () => {
+        setForm({
+            name: "",
+            email: "",
+            phone: "",
+            specialization: "",
+            qualification: "",
+            experience: "",
+            consultationFee: "",
+            gender: "",
+            slotDuration: 30,
+            about: "",
+            address: "",
+            isActive: true,
+        })
+    }
+
+    const handleDragOver = (e) => {
+
+        e.preventDefault();
+
+        setDragActive(true);
+
+    };
+
+    const handleDragLeave = () => {
+
+        setDragActive(false);
+
+    };
+
+    const removeImage = () => {
+
+        setProfileImage(null);
+
+        setPreview("");
+
+        if (fileRef.current) {
+            fileRef.current.value = "";
+        }
+
+    };
+
+    const submitHandler = async (e) => {
+        e.preventDefault();
+        // console.log("object")
+
+        // Required fields
+        if (!form.name.trim()) {
+            return toast.error("Doctor name is required.");
+        }
+
+        if (!form.email.trim()) {
+            return toast.error("Email is required.");
+        }
+
+        const emailRegex =
+            /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+        if (!emailRegex.test(form.email)) {
+            return toast.error("Enter a valid email address.");
+        }
+
+        if (!form.phone.trim()) {
+            return toast.error("Phone number is required.");
+        }
+
+        if (!form.gender) {
+            return toast.error("Please select gender.");
+        }
+
+        if (!form.consultationFee) {
+            return toast.error("Consultation fee is required.");
+        }
+
+        if (!form.slotDuration) {
+            return toast.error("Please select slot duration.");
+        }
+
+        // Validate availability
+        for (let i = 0; i < availability.length; i++) {
+
+            const slot = availability[i];
+
+            if (
+                !slot.day ||
+                !slot.startTime ||
+                !slot.endTime
+            ) {
+                return toast.error(
+                    `Please complete availability #${i + 1}`
+                );
+            }
+
+            if (slot.startTime >= slot.endTime) {
+                return toast.error(
+                    `End time must be greater than start time for ${slot.day}.`
+                );
+            }
+        }
+
+        // Prevent overlapping slots
+        const grouped = {};
+
+        availability.forEach((slot) => {
+            if (!grouped[slot.day]) {
+                grouped[slot.day] = [];
+            }
+
+            grouped[slot.day].push(slot);
         });
 
+        for (const day in grouped) {
+
+            const slots = grouped[day].sort((a, b) =>
+                a.startTime.localeCompare(b.startTime)
+            );
+
+            for (let i = 1; i < slots.length; i++) {
+
+                if (
+                    slots[i].startTime <
+                    slots[i - 1].endTime
+                ) {
+                    return errorToast(
+                        `${day} contains overlapping schedules.`
+                    );
+                }
+            }
+        }
+
+        const formData = new FormData();
+
+        formData.append("name", form.name);
+        formData.append("email", form.email);
+        formData.append("phone", form.phone);
+        formData.append(
+            "specialization",
+            form.specialization
+        );
+        formData.append(
+            "qualification",
+            form.qualification
+        );
+        formData.append(
+            "experience",
+            form.experience
+        );
+        formData.append(
+            "consultationFee",
+            form.consultationFee
+        );
+        formData.append("gender", form.gender);
+        formData.append(
+            "slotDuration",
+            form.slotDuration
+        );
+        formData.append("about", form.about);
+        formData.append("address", form.address);
+
+        if (mode === "edit") {
+            formData.append(
+                "isActive",
+                form.isActive
+            );
+        }
+
+        formData.append(
+            "availability",
+            JSON.stringify(availability)
+        );
+
         if (profileImage) {
-            data.append(
+            formData.append(
                 "profileImage",
                 profileImage
             );
         }
 
-        data.append(
-            "availability",
-            JSON.stringify(availability)
-        );
+        try {
 
-        data.append(
-            "unavailableDates",
-            JSON.stringify(unavailableDates)
-        );
+            setLoading(true);
 
-        onSubmit(data);
+            let response;
+
+            if (mode === "add") {
+
+                response = await ApiRequests(
+                    "/doctor/add",
+                    "POST",
+                    formData,
+                    {}
+                );
+
+            } else {
+
+                response = await ApiRequests(
+                    `/doctor/edit/${doctor._id}`,
+                    "PUT",
+                    formData,
+                    {});
+
+            }
+
+            if (response.success) {
+
+                successToast(response.message);
+                if (mode === "add") {
+                    resetForm();
+                }
+
+                onCancel?.();
+                await refresh();
+
+            } else {
+
+                errorToast(response.message);
+
+            }
+
+        } catch (error) {
+
+            errorToast(
+                error.message || "Something went wrong."
+            );
+
+        } finally {
+
+            setLoading(false);
+
+        }
+    };
+
+
+    const deleteAvail = async (id) => {
+        try {
+            const delav = await ApiRequests(`/doctor/deleteavail/${doctor._id}/${id}`, "DELETE", {}, {});
+            if (delav.success) {
+                onCancel?.()
+                successToast(delav.message)
+            } else {
+                errorToast(delav.message)
+            }
+        } catch (error) {
+            errorToast(error.message)
+        }
+    };
+
+    const removeAvailability = async (index,slot) => {
+
+        if (mode === "edit" && slot?._id) {
+            await deleteAvail(slot?._id);
+            await refresh()
+        } else {
+            setAvailability((prev) =>
+                prev.filter((_, i) => i !== index)
+            );
+        }
 
     };
 
@@ -199,84 +433,105 @@ export default function AddOrEditDoctor({
 
             {/* Profile Image */}
 
-            <div className="rounded-3xl border border-slate-200 bg-slate-50 p-6">
+            {/* ============================
+    Profile Image
+============================ */}
 
-                <h3 className="mb-5 text-lg font-semibold">
+            <div className="rounded-3xl border border-slate-200 bg-white p-6">
+
+                <h3 className="mb-6 text-lg font-semibold">
                     Profile Image
                 </h3>
 
-                <div className="flex flex-col items-center">
+                <input
+                    ref={fileRef}
+                    type="file"
+                    accept="image/*"
+                    hidden
+                    onChange={handleImage}
+                />
 
-                    <input
-                        ref={fileRef}
-                        type="file"
-                        accept="image/*"
-                        hidden
-                        onChange={handleImage}
-                    />
+                <div
+                    onClick={() => fileRef.current.click()}
+                    onDrop={handleDrop}
+                    onDragOver={handleDragOver}
+                    onDragLeave={handleDragLeave}
+                    className={`cursor-pointer rounded-2xl border-2 border-dashed p-8 transition-all duration-300 ${dragActive
+                        ? "border-blue-500 bg-blue-50"
+                        : "border-slate-300 hover:border-blue-500"
+                        }`}
+                >
 
-                    {preview ? (
+                    <div className="flex flex-col items-center justify-center">
 
-                        <div className="relative">
+                        {preview ? (
 
-                            <img
-                                src={preview}
-                                alt=""
-                                className="h-36 w-36 rounded-full border-4 border-white object-cover shadow-lg"
-                            />
+                            <>
 
-                            <button
-                                type="button"
-                                onClick={removeImage}
-                                className="absolute -right-2 -top-2 rounded-full bg-red-500 p-2 text-white shadow"
-                            >
-                                <X size={16} />
-                            </button>
+                                <img
+                                    src={preview}
+                                    alt="Doctor"
+                                    className="h-40 w-40 rounded-full border-4 border-white object-cover shadow-lg"
+                                />
 
-                        </div>
+                                <div className="mt-5 flex gap-3">
 
-                    ) : (
+                                    <button
+                                        type="button"
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            fileRef.current.click();
+                                        }}
+                                        className="rounded-xl bg-blue-600 px-5 py-2 text-white hover:bg-blue-700"
+                                    >
+                                        Change
+                                    </button>
 
-                        <button
-                            type="button"
-                            onClick={() =>
-                                fileRef.current.click()
-                            }
-                            className="flex h-36 w-36 flex-col items-center justify-center rounded-full border-2 border-dashed border-blue-300 bg-white transition hover:border-blue-500"
-                        >
+                                    <button
+                                        type="button"
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            removeImage();
+                                        }}
+                                        className="rounded-xl border border-red-300 px-5 py-2 text-red-600 hover:bg-red-50"
+                                    >
+                                        Remove
+                                    </button>
 
-                            <UploadCloud
-                                size={34}
-                                className="text-blue-600"
-                            />
+                                </div>
 
-                            <span className="mt-2 text-sm font-medium text-slate-600">
-                                Upload Image
-                            </span>
+                            </>
 
-                        </button>
+                        ) : (
 
-                    )}
+                            <>
 
-                    {preview && (
+                                <UploadCloud
+                                    size={50}
+                                    className="text-blue-600"
+                                />
 
-                        <button
-                            type="button"
-                            onClick={() =>
-                                fileRef.current.click()
-                            }
-                            className="mt-5 rounded-xl bg-blue-600 px-5 py-2 text-white transition hover:bg-blue-700"
-                        >
-                            Change Image
-                        </button>
+                                <h4 className="mt-5 text-lg font-semibold">
+                                    Drag & Drop Profile Image
+                                </h4>
 
-                    )}
+                                <p className="mt-2 text-sm text-slate-500">
+                                    or click to browse
+                                </p>
+
+                            </>
+
+                        )}
+
+                    </div>
 
                 </div>
 
             </div>
 
-            {/* Basic Information */}
+            {/* ============================
+    Basic Information
+============================ */}
 
             <div className="rounded-3xl border border-slate-200 bg-white p-6">
 
@@ -284,13 +539,11 @@ export default function AddOrEditDoctor({
                     Basic Information
                 </h3>
 
-                <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-
-                    {/* Name */}
+                <div className="grid gap-5 md:grid-cols-2">
 
                     <div>
 
-                        <label className="mb-2 block text-sm font-medium text-slate-600">
+                        <label className="mb-2 block text-sm font-medium">
                             Doctor Name *
                         </label>
 
@@ -299,17 +552,14 @@ export default function AddOrEditDoctor({
                             name="name"
                             value={form.name}
                             onChange={handleChange}
-                            placeholder="Enter doctor name"
-                            className="h-12 w-full rounded-xl border border-slate-300 px-4 outline-none transition focus:border-blue-500"
+                            className="h-12 w-full rounded-xl border border-slate-300 px-4 focus:border-blue-500 focus:outline-none"
                         />
 
                     </div>
 
-                    {/* Email */}
-
                     <div>
 
-                        <label className="mb-2 block text-sm font-medium text-slate-600">
+                        <label className="mb-2 block text-sm font-medium">
                             Email *
                         </label>
 
@@ -318,17 +568,14 @@ export default function AddOrEditDoctor({
                             name="email"
                             value={form.email}
                             onChange={handleChange}
-                            placeholder="Enter email"
-                            className="h-12 w-full rounded-xl border border-slate-300 px-4 outline-none transition focus:border-blue-500"
+                            className="h-12 w-full rounded-xl border border-slate-300 px-4 focus:border-blue-500 focus:outline-none"
                         />
 
                     </div>
 
-                    {/* Phone */}
-
                     <div>
 
-                        <label className="mb-2 block text-sm font-medium text-slate-600">
+                        <label className="mb-2 block text-sm font-medium">
                             Phone *
                         </label>
 
@@ -337,17 +584,14 @@ export default function AddOrEditDoctor({
                             name="phone"
                             value={form.phone}
                             onChange={handleChange}
-                            placeholder="Phone Number"
-                            className="h-12 w-full rounded-xl border border-slate-300 px-4 outline-none transition focus:border-blue-500"
+                            className="h-12 w-full rounded-xl border border-slate-300 px-4 focus:border-blue-500 focus:outline-none"
                         />
 
                     </div>
 
-                    {/* Gender */}
-
                     <div>
 
-                        <label className="mb-2 block text-sm font-medium text-slate-600">
+                        <label className="mb-2 block text-sm font-medium">
                             Gender *
                         </label>
 
@@ -355,8 +599,9 @@ export default function AddOrEditDoctor({
                             name="gender"
                             value={form.gender}
                             onChange={handleChange}
-                            className="h-12 w-full rounded-xl border border-slate-300 px-4 outline-none transition focus:border-blue-500"
+                            className="h-12 w-full rounded-xl border border-slate-300 px-4 focus:border-blue-500 focus:outline-none"
                         >
+
                             <option value="">
                                 Select Gender
                             </option>
@@ -376,11 +621,10 @@ export default function AddOrEditDoctor({
                         </select>
 
                     </div>
-                    {/* Qualification */}
 
                     <div>
 
-                        <label className="mb-2 block text-sm font-medium text-slate-600">
+                        <label className="mb-2 block text-sm font-medium">
                             Qualification
                         </label>
 
@@ -389,17 +633,14 @@ export default function AddOrEditDoctor({
                             name="qualification"
                             value={form.qualification}
                             onChange={handleChange}
-                            placeholder="MBBS, MD"
-                            className="h-12 w-full rounded-xl border border-slate-300 px-4 outline-none transition-all duration-200 focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+                            className="h-12 w-full rounded-xl border border-slate-300 px-4 focus:border-blue-500 focus:outline-none"
                         />
 
                     </div>
 
-                    {/* Specialization */}
-
                     <div>
 
-                        <label className="mb-2 block text-sm font-medium text-slate-600">
+                        <label className="mb-2 block text-sm font-medium">
                             Specialization
                         </label>
 
@@ -408,49 +649,70 @@ export default function AddOrEditDoctor({
                             name="specialization"
                             value={form.specialization}
                             onChange={handleChange}
-                            placeholder="Cardiologist"
-                            className="h-12 w-full rounded-xl border border-slate-300 px-4 outline-none transition-all duration-200 focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+                            className="h-12 w-full rounded-xl border border-slate-300 px-4 focus:border-blue-500 focus:outline-none"
                         />
 
                     </div>
 
-                    {/* Experience */}
-
                     <div>
 
-                        <label className="mb-2 block text-sm font-medium text-slate-600">
+                        <label className="mb-2 block text-sm font-medium">
                             Experience (Years)
                         </label>
 
                         <input
                             type="number"
-                            min="0"
                             name="experience"
+                            min={0}
                             value={form.experience}
                             onChange={handleChange}
-                            placeholder="10"
-                            className="h-12 w-full rounded-xl border border-slate-300 px-4 outline-none transition-all duration-200 focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+                            className="h-12 w-full rounded-xl border border-slate-300 px-4 focus:border-blue-500 focus:outline-none"
                         />
 
                     </div>
 
-                    {/* Consultation Fee */}
-
                     <div>
 
-                        <label className="mb-2 block text-sm font-medium text-slate-600">
-                            Consultation Fee (₹) *
+                        <label className="mb-2 block text-sm font-medium">
+                            Consultation Fee (₹)
                         </label>
 
                         <input
                             type="number"
-                            min="0"
                             name="consultationFee"
+                            min={0}
                             value={form.consultationFee}
                             onChange={handleChange}
-                            placeholder="500"
-                            className="h-12 w-full rounded-xl border border-slate-300 px-4 outline-none transition-all duration-200 focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+                            className="h-12 w-full rounded-xl border border-slate-300 px-4 focus:border-blue-500 focus:outline-none"
                         />
+
+                    </div>
+
+                    <div>
+
+                        <label className="mb-2 block text-sm font-medium">
+                            Slot Duration *
+                        </label>
+
+                        <select
+                            name="slotDuration"
+                            value={form.slotDuration}
+                            onChange={handleChange}
+                            className="h-12 w-full rounded-xl border border-slate-300 px-4 focus:border-blue-500 focus:outline-none"
+                        >
+
+                            {SLOT_DURATIONS.map((duration) => (
+
+                                <option
+                                    key={duration}
+                                    value={duration}
+                                >
+                                    {duration} Minutes
+                                </option>
+
+                            ))}
+
+                        </select>
 
                     </div>
 
@@ -459,6 +721,10 @@ export default function AddOrEditDoctor({
             </div>
 
             {/* About Doctor */}
+
+            {/* ======================================
+    About Doctor
+====================================== */}
 
             <div className="rounded-3xl border border-slate-200 bg-white p-6">
 
@@ -471,13 +737,15 @@ export default function AddOrEditDoctor({
                     name="about"
                     value={form.about}
                     onChange={handleChange}
-                    placeholder="Write a short professional description about the doctor..."
-                    className="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none transition-all duration-200 resize-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+                    placeholder="Write a professional summary about the doctor..."
+                    className="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100 resize-none"
                 />
 
             </div>
 
-            {/* Address */}
+            {/* ======================================
+    Address
+====================================== */}
 
             <div className="rounded-3xl border border-slate-200 bg-white p-6">
 
@@ -491,27 +759,38 @@ export default function AddOrEditDoctor({
                     value={form.address}
                     onChange={handleChange}
                     placeholder="Enter clinic address..."
-                    className="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none transition-all duration-200 resize-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+                    className="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100 resize-none"
                 />
 
             </div>
 
-            {/* Availability */}
+            {/* ======================================
+    Availability
+====================================== */}
 
             <div className="rounded-3xl border border-slate-200 bg-white p-6">
 
                 <div className="mb-6 flex items-center justify-between">
 
-                    <h3 className="text-lg font-semibold">
-                        Availability
-                    </h3>
+                    <div>
+
+                        <h3 className="text-lg font-semibold">
+                            Weekly Availability
+                        </h3>
+
+                        <p className="mt-1 text-sm text-slate-500">
+                            Add the doctor's working hours. Appointment slots
+                            will be generated automatically based on Slot Duration.
+                        </p>
+
+                    </div>
 
                     <button
                         type="button"
                         onClick={addAvailability}
-                        className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
+                        className="rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700"
                     >
-                        + Add Slot
+                        + Add Schedule
                     </button>
 
                 </div>
@@ -519,151 +798,139 @@ export default function AddOrEditDoctor({
                 {
                     availability.length === 0 && (
 
-                        <div className="rounded-xl border border-dashed border-slate-300 py-8 text-center text-slate-500">
-                            No availability added.
+                        <div className="rounded-2xl border-2 border-dashed border-slate-300 py-12 text-center">
+
+                            <UploadCloud
+                                size={42}
+                                className="mx-auto text-slate-400"
+                            />
+
+                            <h4 className="mt-4 font-semibold text-slate-700">
+                                No Schedule Added
+                            </h4>
+
+                            <p className="mt-1 text-sm text-slate-500">
+                                Click "Add Schedule" to define doctor's
+                                availability.
+                            </p>
+
                         </div>
 
                     )
                 }
 
-                <div className="space-y-4">
+                <div className="space-y-5">
 
                     {
                         availability.map((slot, index) => (
 
                             <div
                                 key={index}
-                                className="grid gap-4 rounded-2xl border border-slate-200 p-4 lg:grid-cols-4"
+                                className="rounded-2xl border border-slate-200 p-5"
                             >
 
-                                <select
-                                    value={slot.day}
-                                    onChange={(e) =>
-                                        updateAvailability(
-                                            index,
-                                            "day",
-                                            e.target.value
-                                        )
-                                    }
-                                    className="h-12 rounded-xl border border-slate-300 px-4"
-                                >
+                                <div className="grid gap-5 lg:grid-cols-4">
 
-                                    <option value="">Select Day</option>
+                                    <div>
 
-                                    <option>Monday</option>
-                                    <option>Tuesday</option>
-                                    <option>Wednesday</option>
-                                    <option>Thursday</option>
-                                    <option>Friday</option>
-                                    <option>Saturday</option>
-                                    <option>Sunday</option>
+                                        <label className="mb-2 block text-sm font-medium">
+                                            Day
+                                        </label>
 
-                                </select>
+                                        <select
+                                            value={slot.day}
+                                            onChange={(e) =>
+                                                updateAvailability(
+                                                    index,
+                                                    "day",
+                                                    e.target.value
+                                                )
+                                            }
+                                            className="h-12 w-full rounded-xl border border-slate-300 px-4 focus:border-blue-500 focus:outline-none"
+                                        >
 
-                                <input
-                                    type="time"
-                                    value={slot.startTime}
-                                    onChange={(e) =>
-                                        updateAvailability(
-                                            index,
-                                            "startTime",
-                                            e.target.value
-                                        )
-                                    }
-                                    className="h-12 rounded-xl border border-slate-300 px-4"
-                                />
+                                            <option value="">
+                                                Select Day
+                                            </option>
 
-                                <input
-                                    type="time"
-                                    value={slot.endTime}
-                                    onChange={(e) =>
-                                        updateAvailability(
-                                            index,
-                                            "endTime",
-                                            e.target.value
-                                        )
-                                    }
-                                    className="h-12 rounded-xl border border-slate-300 px-4"
-                                />
+                                            {
+                                                DAYS.map((day) => (
 
-                                <button
-                                    type="button"
-                                    onClick={() =>
-                                        removeAvailability(index)
-                                    }
-                                    className="flex h-12 items-center justify-center rounded-xl border border-red-200 text-red-600 hover:bg-red-50"
-                                >
-                                    <Trash2 size={18} />
-                                </button>
+                                                    <option
+                                                        key={day}
+                                                        value={day}
+                                                    >
+                                                        {day}
+                                                    </option>
 
-                            </div>
+                                                ))
+                                            }
 
-                        ))
-                    }
+                                        </select>
 
-                </div>
+                                    </div>
 
-            </div>
+                                    <div>
 
-            <div className="rounded-3xl border border-slate-200 bg-white p-6">
+                                        <label className="mb-2 block text-sm font-medium">
+                                            Start Time
+                                        </label>
 
-                <div className="mb-6 flex items-center justify-between">
+                                        <input
+                                            type="time"
+                                            value={slot.startTime}
+                                            onChange={(e) =>
+                                                updateAvailability(
+                                                    index,
+                                                    "startTime",
+                                                    e.target.value
+                                                )
+                                            }
+                                            className="h-12 w-full rounded-xl border border-slate-300 px-4 focus:border-blue-500 focus:outline-none"
+                                        />
 
-                    <h3 className="text-lg font-semibold">
-                        Unavailable Dates
-                    </h3>
+                                    </div>
 
-                    <button
-                        type="button"
-                        onClick={addUnavailableDate}
-                        className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
-                    >
-                        + Add Date
-                    </button>
+                                    <div>
 
-                </div>
+                                        <label className="mb-2 block text-sm font-medium">
+                                            End Time
+                                        </label>
 
-                {
-                    unavailableDates.length === 0 && (
+                                        <input
+                                            type="time"
+                                            value={slot.endTime}
+                                            onChange={(e) =>
+                                                updateAvailability(
+                                                    index,
+                                                    "endTime",
+                                                    e.target.value
+                                                )
+                                            }
+                                            className="h-12 w-full rounded-xl border border-slate-300 px-4 focus:border-blue-500 focus:outline-none"
+                                        />
 
-                        <div className="rounded-xl border border-dashed border-slate-300 py-8 text-center text-slate-500">
-                            No unavailable dates.
-                        </div>
+                                    </div>
 
-                    )
-                }
+                                    <div className="flex items-end">
 
-                <div className="space-y-4">
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                removeAvailability(index,slot)
+                                            }
+                                            className="flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-red-200 text-red-600 transition hover:bg-red-50"
+                                        >
 
-                    {
-                        unavailableDates.map((date, index) => (
+                                            <Trash2 size={18} />
 
-                            <div
-                                key={index}
-                                className="flex gap-3"
-                            >
+                                            Remove
 
-                                <input
-                                    type="date"
-                                    value={date}
-                                    onChange={(e) =>
-                                        updateUnavailableDate(
-                                            index,
-                                            e.target.value
-                                        )
-                                    }
-                                    className="h-12 flex-1 rounded-xl border border-slate-300 px-4"
-                                />
+                                        </button>
 
-                                <button
-                                    type="button"
-                                    onClick={() =>
-                                        removeUnavailableDate(index)
-                                    }
-                                    className="flex h-12 w-12 items-center justify-center rounded-xl border border-red-200 text-red-600 hover:bg-red-50"
-                                >
-                                    <Trash2 size={18} />
-                                </button>
+                                    </div>
+
+                                </div>
 
                             </div>
 
@@ -676,49 +943,69 @@ export default function AddOrEditDoctor({
 
             {/* Status */}
 
-            {mode === "edit" && (
+            {/* ======================================
+    Status
+====================================== */}
 
-                <div className="rounded-3xl border border-slate-200 bg-white p-6">
+            {
+                mode === "edit" && (
 
-                    <h3 className="mb-6 text-lg font-semibold">
-                        Account Status
-                    </h3>
+                    <div className="rounded-3xl border border-slate-200 bg-white p-6">
 
-                    <label className="flex cursor-pointer items-center justify-between rounded-xl border border-slate-200 p-4">
+                        <h3 className="mb-6 text-lg font-semibold">
+                            Doctor Status
+                        </h3>
 
-                        <div>
+                        <label className="flex cursor-pointer items-center justify-between rounded-2xl border border-slate-200 p-5">
 
-                            <h4 className="font-semibold text-slate-800">
-                                Doctor Active
-                            </h4>
+                            <div>
 
-                            <p className="mt-1 text-sm text-slate-500">
-                                Enable or disable appointments for this doctor.
-                            </p>
+                                <h4 className="font-semibold text-slate-800">
+                                    Active Doctor
+                                </h4>
 
-                        </div>
+                                <p className="mt-1 text-sm text-slate-500">
+                                    When disabled, patients won't be able to
+                                    book appointments with this doctor.
+                                </p>
 
-                        <input
-                            type="checkbox"
-                            checked={form.isActive}
-                            onChange={(e) =>
-                                setForm((prev) => ({
-                                    ...prev,
-                                    isActive: e.target.checked,
-                                }))
-                            }
-                            className="h-5 w-5 accent-blue-600"
-                        />
+                            </div>
 
-                    </label>
+                            <button
+                                type="button"
+                                onClick={() =>
+                                    setForm((prev) => ({
+                                        ...prev,
+                                        isActive: !prev.isActive,
+                                    }))
+                                }
+                                className={`relative h-7 w-14 rounded-full transition ${form.isActive
+                                    ? "bg-green-500"
+                                    : "bg-slate-300"
+                                    }`}
+                            >
 
-                </div>
+                                <span
+                                    className={`absolute top-1 h-5 w-5 rounded-full bg-white transition-all ${form.isActive
+                                        ? "left-8"
+                                        : "left-1"
+                                        }`}
+                                />
 
-            )}
+                            </button>
 
-            {/* Footer */}
+                        </label>
 
-            <div className="sticky bottom-0 mt-8 flex items-center justify-end gap-3 border-t border-slate-200 bg-white pt-6">
+                    </div>
+
+                )
+            }
+
+            {/* ======================================
+    Footer
+====================================== */}
+
+            <div className="sticky bottom-0 z-20 mt-8 flex items-center justify-end gap-4 border-t border-slate-200 bg-white py-6">
 
                 <button
                     type="button"
@@ -733,17 +1020,19 @@ export default function AddOrEditDoctor({
                     disabled={loading}
                     className="rounded-xl bg-blue-600 px-8 py-3 font-medium text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                    {loading
-                        ? "Saving..."
-                        : mode === "edit"
-                            ? "Update Doctor"
-                            : "Save Doctor"}
+
+                    {
+                        loading
+                            ? "Saving..."
+                            : mode === "edit"
+                                ? "Update Doctor"
+                                : "Add Doctor"
+                    }
+
                 </button>
 
             </div>
 
         </form>
-
     );
-
 }

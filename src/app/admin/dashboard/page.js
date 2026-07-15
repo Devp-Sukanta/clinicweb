@@ -1,13 +1,16 @@
 import React from 'react'
 import PageComponents from './PageComponents'
-import PrivateRoute from '@/contexts/PrivateRoute'
+import ProtectedRoute from '@/contexts/ProtectedRoute'
+// import PrivateRoute from '@/contexts/PrivateRoute'
 
 function page() {
   return (
     <div>
-      <PrivateRoute>
+      {/* <PrivateRoute>
+      </PrivateRoute> */}
+      <ProtectedRoute allowedTypes={["Admin"]}>
         <PageComponents />
-      </PrivateRoute>
+      </ProtectedRoute>
     </div>
   )
 }
