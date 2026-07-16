@@ -4,6 +4,7 @@ import {
   Pencil,
   Trash2,
   Stethoscope,
+  Loader,
 } from "lucide-react";
 
 const StatusBadge = ({ active }) => (
@@ -29,6 +30,7 @@ export default function DoctorTable({
   onView,
   onEdit,
   onDelete,
+  deleteLoading
 }) {
   if (!doctors.length) {
     return (
@@ -186,7 +188,7 @@ export default function DoctorTable({
                       }
                       className="rounded-xl border border-slate-200 p-2 text-slate-600 transition hover:border-red-500 hover:bg-red-50 hover:text-red-600"
                     >
-                      <Trash2 size={18} />
+                      {deleteLoading? <Loader /> : <Trash2 size={18} />}
                     </button>
                   </div>
                 </td>

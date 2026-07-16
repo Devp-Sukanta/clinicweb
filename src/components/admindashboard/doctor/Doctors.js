@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from "react";
-import { dummyDoctors } from "@/constants/mockdata";
 import DoctorToolbar from "./DoctorToolbar";
 import DoctorTable from "./Doctortable";
 import Offcanvas from "@/components/Offcanvas";
@@ -16,7 +15,8 @@ export default function Doctors() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [selectedDoctor, setSelectedDoctor] = useState(null);
   const [mode, setMode] = useState("add");
-  const [viewDoctor,setViewDoctor]= useState({status:false,doctor:null});
+  const [viewDoctor, setViewDoctor] = useState({ status: false, doctor: null });
+  const [deleting, setDeleting] = useState(false)
 
 
   const fetchDoctors = async () => {
@@ -77,8 +77,24 @@ export default function Doctors() {
     setMode("add");
   };
 
-  const closeViewDoctor=()=>{
-    setViewDoctor({status:false, doctor:null})
+  const closeViewDoctor = () => {
+    setViewDoctor({ status: false, doctor: null })
+  }
+
+  const deleteDoctor = async (id) => {
+    setDeleting(true);
+    try {
+      const res = await ApiRequests(`/doctor/delete/${id}`, "DELETE", {}, {});
+      if (res?.success) {
+        successToast(res?.message);
+        refreshDoctors();
+      } else {
+        errorToast(res?.message)
+      }
+    } catch (error) {
+      errorToast(error.message)
+    }
+    setDeleting(false);
   }
 
   return (
@@ -125,14 +141,15 @@ export default function Doctors() {
       <DoctorTable
         doctors={filteredDoctors}
         onView={(doctor) => {
-          setViewDoctor({status:true, doctor:doctor});
+          setViewDoctor({ status: true, doctor: doctor });
         }}
         onEdit={(doctor) => {
           setMode("edit");
           setSelectedDoctor(doctor);
           setDrawerOpen(true);
         }}
-        onDelete={(doctor) => console.log("Delete", doctor)}
+        onDelete={(doctor) => deleteDoctor(doctor?._id)}
+        deleteLoading={deleting}
       />
 
       {/* Offcanvas */}
@@ -150,7 +167,7 @@ export default function Doctors() {
         <AddOrEditDoctor mode={mode} doctor={selectedDoctor} onCancel={closeDrawer} refresh={refreshDoctors} />
       </Offcanvas>
 
-       <Offcanvas
+      <Offcanvas
         open={viewDoctor.status}
         onClose={closeViewDoctor}
         title={"Doctor Details"}

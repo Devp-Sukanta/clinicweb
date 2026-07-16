@@ -123,3 +123,70 @@ export const dummyDoctors = [
             "https://i.pravatar.cc/300?img=20",
     },
 ];
+
+
+export const dummyBlogs = [
+  {
+    _id: "1",
+    title: "Getting Started with React",
+    coverImage: "https://picsum.photos/80/80?1",
+    status: "Published",
+    createdAt: "15 Jul 2026",
+  },
+  {
+    _id: "2",
+    title: "Node.js Authentication Guide",
+    coverImage: "https://picsum.photos/80/80?2",
+    status: "Draft",
+    createdAt: "13 Jul 2026",
+  },
+  {
+    _id: "3",
+    title: "MongoDB Aggregation Pipeline",
+    coverImage: "https://picsum.photos/80/80?3",
+    status: "Published",
+    createdAt: "10 Jul 2026",
+  },
+  {
+    _id: "4",
+    title: "Understanding JWT Authentication",
+    coverImage: "https://picsum.photos/80/80?4",
+    status: "Draft",
+    createdAt: "09 Jul 2026",
+  },
+  {
+    _id: "5",
+    title: "Mastering Tailwind CSS",
+    coverImage: "https://picsum.photos/80/80?5",
+    status: "Published",
+    createdAt: "08 Jul 2026",
+  },
+  {
+    _id: "6",
+    title: "React Performance Tips",
+    coverImage: "https://picsum.photos/80/80?6",
+    status: "Published",
+    createdAt: "07 Jul 2026",
+  },
+  {
+    _id: "7",
+    title: "Building REST APIs with Express",
+    coverImage: "https://picsum.photos/80/80?7",
+    status: "Draft",
+    createdAt: "06 Jul 2026",
+  },
+  {
+    _id: "8",
+    title: "MongoDB Indexing Explained",
+    coverImage: "https://picsum.photos/80/80?8",
+    status: "Published",
+    createdAt: "05 Jul 2026",
+  },
+  {
+    _id: "9",
+    title: "Deploy MERN App to VPS",
+    coverImage: "https://picsum.photos/80/80?9",
+    status: "Draft",
+    createdAt: "04 Jul 2026",
+  },
+];
