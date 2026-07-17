@@ -9,6 +9,7 @@ import Profile from './Profile';
 import { MOCK_USER, MOCK_COURSES, MOCK_MEDITATIONS, MOCK_ORDERS } from '@/constants/mockdata';
 import Doctors from '@/components/admindashboard/doctor/Doctors';
 import Blogs from '@/components/admindashboard/blogs/Blogs';
+import Appointments from '@/components/appointments/Appointments';
 
 export default function PageComponents() {
   const [activeTab, setActiveTab] = useState('dashboard');
@@ -27,8 +28,8 @@ export default function PageComponents() {
       //   return <MeditationSpace meditations={MOCK_MEDITATIONS} />;
       case 'blogs':
         return <Blogs user={user} orders={MOCK_ORDERS} />;
-      case 'profile':
-        return <Profile user={user} orders={MOCK_ORDERS} />;
+      case 'appointments':
+        return <Appointments user={user} orders={MOCK_ORDERS} />;
       case 'doctors':
         return <Doctors />;
       default:

@@ -1,9 +1,10 @@
-import { Pencil, Trash2 } from "lucide-react";
+import { Loader, Pencil, Trash2 } from "lucide-react";
 
 export default function BlogTable({
   blogs,
   onEdit,
   onDelete,
+  deleteLoading
 }) {
   return (
     <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden">
@@ -67,7 +68,7 @@ export default function BlogTable({
                     onClick={() => onDelete?.(blog)}
                     className="w-9 h-9 rounded-lg bg-red-50 hover:bg-red-100 flex items-center justify-center text-red-600"
                   >
-                    <Trash2 size={18} />
+                   { deleteLoading ? <Loader size={18}/> : <Trash2 size={18} />}
                   </button>
                 </div>
               </td>

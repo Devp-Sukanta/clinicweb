@@ -16,7 +16,8 @@ import {
   Package,
   Home,
   Stethoscope,
-  NotebookPen
+  NotebookPen,
+  FileUser
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
@@ -30,7 +31,8 @@ const Sidebar = ({ activeTab, setActiveTab, isOpen, setIsOpen }) => {
     // { id: 'explore', label: 'Explore', icon: Search },
     // { id: 'community', label: 'Community', icon: Users },
     { id: 'blogs', label: 'Blogs', icon: NotebookPen },
-    { id: 'profile', label: 'My Profile', icon: Settings },
+    { id: 'appointments', label: 'Appointments', icon: FileUser },
+    // { id: 'profile', label: 'My Profile', icon: Settings },
     { id: 'doctors', label: 'Doctors', icon: Stethoscope },
   ];
 

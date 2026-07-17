@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import BlogToolbar from "./BlogToolbar";
 import BlogTable from "./BlogTable";
@@ -9,11 +9,14 @@ import LoadingSkeleton from "./LoadingSkeleton";
 import { dummyBlogs } from "@/constants/mockdata";
 import Offcanvas from "@/components/Offcanvas";
 import BlogForm from "./BlogForm";
+import { ApiRequests } from "@/utils/ApiRequests";
+import { errorToast, successToast } from "@/utils/Alerts";
 
 export default function BlogList() {
   // Dummy States
-  const [blogs, setBlogs] = useState(dummyBlogs);
+  const [blogs, setBlogs] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   const [currentPage, setCurrentPage] = useState(1);
   const ITEMS_PER_PAGE = 5;
@@ -30,26 +33,58 @@ export default function BlogList() {
 
   const [openAdd, setOpenAdd] = useState(false);
 
+  const fetchBlogs = async () => {
+    setLoading(true);
+    try {
+      const res = await ApiRequests("/blog", "GET", {}, {});
+      if (res?.success) {
+        successToast(res?.message);
+        setBlogs(res?.data)
+      } else {
+        errorToast(res?.message)
+      }
+    } catch (error) {
+      errorToast(error?.message)
+    }
+    setLoading(false);
+  }
+
+  useEffect(() => {
+    fetchBlogs()
+  }, [])
+
 
 
 
   // Dummy Delete
-  const handleEdit = () => {
-    if (!selectedBlog) return;
-
-    setBlogs((prev) =>
-      prev.filter((item) => item._id !== selectedBlog._id)
-    );
-
-    setDeleteOpen(false);
-    setSelectedBlog(null);
+  const handleEdit = (blog) => {
+    setOpenAdd(true);
+    setSelectedBlog(blog)
   };
 
   // Open Delete Modal
-  const openDeleteModal = (blog) => {
-    setSelectedBlog(blog);
-    setDeleteOpen(true);
+  const handleDetele = async (blog) => {
+    setDeleting(true);
+    try {
+      const res = await ApiRequests(`/blog/delete/${blog._id}`, "DELETE", {}, {});
+      if (res?.success) {
+        successToast(res?.message);
+        await fetchBlogs();
+      } else {
+        errorToast(res?.message);
+      }
+    } catch (error) {
+      errorToast(error?.message);
+    }
+    setDeleting(false);
   };
+
+  const handleClose = () => {
+    if (selectedBlog) {
+      setSelectedBlog(null)
+    };
+    setOpenAdd(false)
+  }
 
   return (
     <motion.div
@@ -79,14 +114,14 @@ export default function BlogList() {
         <LoadingSkeleton />
       ) : blogs.length === 0 ? (
         <EmptyState
-          onAdd={() => console.log("Navigate to Add Blog")}
+          onAdd={() => setOpenAdd(true)}
         />
       ) : (
         <>
           <BlogTable
             blogs={paginatedBlogs}
             onEdit={handleEdit}
-            onDelete={openDeleteModal}
+            onDelete={handleDetele}
           />
 
           <Pagination
@@ -97,25 +132,15 @@ export default function BlogList() {
         </>
       )}
 
-      {/* Delete Modal */}
-
-      {/* <DeleteModal
-                open={deleteOpen}
-                title={selectedBlog?.title}
-                loading={false}
-                onClose={() => setDeleteOpen(false)}
-                onConfirm={handleDelete}
-            /> */}
-
       <Offcanvas
         open={openAdd}
-        onClose={()=>setOpenAdd(false)}
+        onClose={() => setOpenAdd(false)}
         title={
-         "Add Blog"
+          "Add Blog"
         }
         size="lg"
       >
-        <BlogForm/>
+        <BlogForm blog={selectedBlog} refetch={fetchBlogs} onClose={handleClose} />
       </Offcanvas>
     </motion.div>
   );

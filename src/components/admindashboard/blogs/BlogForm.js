@@ -1,13 +1,17 @@
 import { motion } from "framer-motion";
 import { ArrowLeft } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import TagsInput from "./TagsInput";
 import CoverUploader from "./CoverUploader";
+import { ApiRequests } from "@/utils/ApiRequests";
+import { errorToast, successToast } from "@/utils/Alerts";
 
-export default function BlogForm({blog}) {
+export default function BlogForm({ blog,refetch, onClose }) {
 
 
     const isEdit = Boolean(blog);
+
+    const [loading, setLoading] = useState(false);
 
     const [formData, setFormData] = useState({
         title: "",
@@ -25,8 +29,59 @@ export default function BlogForm({blog}) {
         }));
     };
 
-    const handleSubmit = () => {
-        console.log(formData);
+    useEffect(() => {
+        if (!blog) return;
+
+        setFormData({
+            title: blog.title || "",
+            slug: blog.slug || "",
+            status: blog.status || "Draft",
+            tags: blog.tags || [],
+            coverImage: blog.coverImage || null,
+            description: blog.description || "",
+        });
+    }, [blog]);
+
+    const handleSubmit = async () => {
+        setLoading(true);
+
+        try {
+
+            const body = new FormData();
+
+            body.append("title", formData.title);
+            body.append("description", formData.description);
+            body.append("status", formData.status);
+            body.append("tags", JSON.stringify(formData.tags));
+
+            if (formData.coverImage instanceof File) {
+                body.append("coverImage", formData.coverImage);
+            }
+
+            let url = "/blog/create";
+
+            let method = "POST";
+
+            if (isEdit) {
+                url = `/blog/update/${blog._id}`;
+                method = "PUT";
+            }
+
+            const response = await ApiRequests(url, method, body, {});
+
+            if (response?.success) {
+                successToast(response?.message);
+                await refetch();
+                onClose?.()
+            } else {
+                errorToast(response.message)
+            }
+
+        } catch (err) {
+            errorToast(err.message);
+        } finally {
+            setLoading(false);
+        }
     };
 
     return (
@@ -113,9 +168,13 @@ export default function BlogForm({blog}) {
                             Description
                         </h2>
 
-                        <textarea className="w-full h-24 rounded-xl border px-4 border-gray-200">
-
-                        </textarea>
+                        <textarea
+                            value={formData.description}
+                            onChange={(e) =>
+                                handleChange("description", e.target.value)
+                            }
+                            className="w-full h-32 rounded-xl border border-gray-200 px-4 py-3 resize-none focus:outline-none"
+                        />
 
 
                     </div>
@@ -173,10 +232,15 @@ export default function BlogForm({blog}) {
                         </button>
 
                         <button
+                            disabled={loading}
                             onClick={handleSubmit}
-                            className="flex-1 h-11 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-medium"
+                            className="flex-1 h-11 rounded-xl bg-blue-600 hover:bg-blue-700 text-white disabled:opacity-60"
                         >
-                            {isEdit ? "Update" : "Publish"}
+                            {loading
+                                ? "Saving..."
+                                : isEdit
+                                    ? "Update"
+                                    : "Publish"}
                         </button>
 
                     </div>
